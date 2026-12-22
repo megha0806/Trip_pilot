@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TripPilot – Plan Smarter. Travel Better. Explore More.</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: {
+              DEFAULT: '#0B1F3A',
+              light: '#16325C',
+              dark: '#061224',
+            },
+            teal: {
+              DEFAULT: '#0D9488',
+              light: '#14B8A6',
+              dark: '#0F766E',
+            },
+            accent: {
+              DEFAULT: '#F97316',
+              light: '#FB923C',
+              dark: '#EA580C',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+      overflow-x: hidden;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .fade-in { animation: fadeIn 0.25s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .toast-enter { animation: slideUp 0.25s ease-out; }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translate(-50%, 16px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Persistent Top Navigation -->
+  <header class="sticky top-0 z-40 bg-navy text-white shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <!-- Brand Logo -->
+      <button onclick="navigate('home')" class="flex items-center gap-2.5 focus:outline-none group shrink-0">
+        <svg class="w-9 h-9" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="40" height="40" rx="10" fill="#0D9488"/>
+          <circle cx="20" cy="20" r="13" stroke="white" stroke-width="1.5" stroke-dasharray="3 3" opacity="0.6"/>
+          <path d="M12 26L20 10L28 26L20 22L12 26Z" fill="#F97316" stroke="white" stroke-width="1.5" stroke-linejoin="round"/>
+          <circle cx="20" cy="20" r="2" fill="white"/>
+        </svg>
+        <div class="text-left leading-tight">
+          <div class="font-extrabold text-lg tracking-tight">Trip<span class="text-accent-light">Pilot</span></div>
+          <div class="text-[10px] text-slate-300 hidden sm:block">Smart Travel Planner</div>
+        </div>
+      </button>
+
+      <!-- Desktop Nav -->
+      <nav class="hidden md:flex items-center gap-1" id="desktop-nav">
+        <button data-nav="home" onclick="navigate('home')" class="nav-btn px-3 py-2 rounded-lg text-sm font-medium transition">Home</button>
+        <button data-nav="plan" onclick="navigate('plan')" class="nav-btn px-3 py-2 rounded-lg text-sm font-medium transition">Plan Trip</button>
+        <button data-nav="workspace" onclick="navigate('workspace')" class="nav-btn px-3 py-2 rounded-lg text-sm font-medium transition">Workspace</button>
+        <button data-nav="assistant" onclick="navigate('assistant')" class="nav-btn px-3 py-2 rounded-lg text-sm font-medium transition">AI Assistant</button>
+        <button data-nav="my-trips" onclick="navigate('my-trips')" class="nav-btn px-3 py-2 rounded-lg text-sm font-medium transition">My Trips</button>
+        <button data-nav="admin" onclick="navigate('admin')" class="nav-btn px-3 py-2 rounded-lg text-sm font-medium transition">Admin</button>
+      </nav>
+
+      <!-- Right Actions -->
+      <div class="flex items-center gap-2">
+        <span class="hidden lg:inline-flex items-center gap-1.5 text-[11px] bg-white/10 text-teal-200 px-2.5 py-1 rounded-full border border-white/10">
+          <span class="w-1.5 h-1.5 rounded-full bg-teal-300"></span> Estimated Data Mode
+        </span>
+        <button onclick="navigate('plan')" class="bg-accent hover:bg-accent-dark text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-lg transition shadow-sm">
+          + New Trip
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main id="app-root" class="flex-1 pb-20 md:pb-8"></main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 shadow-lg flex items-center justify-around py-1.5 px-1">
+    <button onclick="navigate('home')" data-mnav="home" class="mnav-btn flex flex-col items-center p-1.5 rounded-lg text-[10px] font-medium text-slate-600">
+      <i data-lucide="home" class="w-5 h-5 mb-0.5"></i>Home
+    </button>
+    <button onclick="navigate('plan')" data-mnav="plan" class="mnav-btn flex flex-col items-center p-1.5 rounded-lg text-[10px] font-medium text-slate-600">
+      <i data-lucide="compass" class="w-5 h-5 mb-0.5"></i>Plan
+    </button>
+    <button onclick="navigate('workspace')" data-mnav="workspace" class="mnav-btn flex flex-col items-center p-1.5 rounded-lg text-[10px] font-medium text-slate-600">
+      <i data-lucide="map" class="w-5 h-5 mb-0.5"></i>Trip
+    </button>
+    <button onclick="navigate('assistant')" data-mnav="assistant" class="mnav-btn flex flex-col items-center p-1.5 rounded-lg text-[10px] font-medium text-slate-600">
+      <i data-lucide="sparkles" class="w-5 h-5 mb-0.5"></i>AI
+    </button>
+    <button onclick="navigate('my-trips')" data-mnav="my-trips" class="mnav-btn flex flex-col items-center p-1.5 rounded-lg text-[10px] font-medium text-slate-600">
+      <i data-lucide="briefcase" class="w-5 h-5 mb-0.5"></i>Saved
+    </button>
+  </nav>
+
+  <!-- Save PNR / Booking Reference Modal -->
+  <div id="pnr-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-bold text-navy text-lg">Save Booking Reference</h3>
+        <button onclick="closePnrModal()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-500 mb-4 bg-amber-50 border border-amber-200 rounded-lg p-2.5">
+        <strong>Note:</strong> TripPilot does not process payments or verify live PNRs. Enter your confirmation reference from the partner site to keep it organized here (<code class="bg-amber-100 px-1 rounded">dataSource: "user_entered"</code>).
+      </p>
+      <form onsubmit="submitPnr(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Provider</label>
+          <input id="pnr-provider" type="text" readonly class="w-full px-3 py-2 bg-slate-100 border border-slate-200 rounded-lg text-sm text-slate-700" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Service / Route</label>
+          <input id="pnr-service" type="text" readonly class="w-full px-3 py-2 bg-slate-100 border border-slate-200 rounded-lg text-sm text-slate-700" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">PNR / Booking Reference Number *</label>
+          <input id="pnr-code" type="text" required placeholder="e.g. 4529103847 or RB-99218" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-teal focus:outline-none" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Leg</label>
+            <select id="pnr-leg" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
+              <option value="Onward">Onward</option>
+              <option value="Return">Return</option>
+              <option value="Hotel">Hotel</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Amount Paid (INR)</label>
+            <input id="pnr-amount" type="number" min="0" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closePnrModal()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg">Cancel</button>
+          <button type="submit" class="px-4 py-2 text-sm font-semibold bg-teal hover:bg-teal-dark text-white rounded-lg">Save Reference</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast" class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 hidden"></div>
+
+  <!-- Footer -->
+  <footer class="bg-navy-dark text-slate-400 text-xs py-6 px-4 mt-auto">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div class="flex items-center gap-2">
+        <span class="font-bold text-white">TripPilot</span>
+        <span>•</span>
+        <span>"Plan Smarter. Travel Better. Explore More."</span>
+      </div>
+      <div class="text-center sm:text-right">
+        Estimated/Sample data shown when partner API keys are absent. Bookings redirect to RailOne, RedBus, TNSTC, SETC & hotel partners. No payment details stored.
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // DATA & STATE
+    // =========================================================================
+    const CITY_SUGGESTIONS = [
+      'Chennai Egmore (MS)', 'Chennai Central (MAS)', 'Madhavaram, Chennai',
+      'Coimbatore Junction (CBE)', 'Ooty (Udagamandalam)', 'Munnar, Kerala',
+      'Madurai Junction (MDU)', 'Pondicherry (Puducherry)', 'Jaipur, Rajasthan',
+      'Goa (Madgaon / Panaji)', 'Bengaluru City (SBC)', 'Kodaikanal, TN'
+    ];
+
+    const POPULAR_DESTINATIONS = [
+      { name: 'Ooty', state: 'Tamil Nadu', tag: 'Hill Station', days: '3 Days', budget: '₹6,500', rating: 4.8, desc: 'Misty Nilgiri hills, botanical gardens, tea estates, and the heritage toy train.', color: 'from-emerald-700 to-teal-900' },
+      { name: 'Munnar', state: 'Kerala', tag: 'Nature & Tea', days: '3 Days', budget: '₹7,200', rating: 4.9, desc: 'Rolling emerald tea plantations, Eravikulam National Park, and cool mountain air.', color: 'from-teal-700 to-cyan-900' },
+      { name: 'Madurai', state: 'Tamil Nadu', tag: 'Heritage & Temples', days: '2 Days', budget: '₹4,200', rating: 4.7, desc: 'Iconic Meenakshi Amman Temple, Thirumalai Nayakkar Palace, and legendary street food.', color: 'from-orange-700 to-amber-900' },
+      { name: 'Pondicherry', state: 'Puducherry', tag: 'Beaches & Cafe', days: '2 Days', budget: '₹4,800', rating: 4.6, desc: 'French Quarter boulevards, Promenade Beach sunrise, Auroville, and cozy bakeries.', color: 'from-sky-700 to-blue-900' },
+      { name: 'Jaipur', state: 'Rajasthan', tag: 'Royal Forts', days: '4 Days', budget: '₹11,500', rating: 4.8, desc: 'Amber Fort, Hawa Mahal, City Palace, vibrant bazaars, and authentic Rajasthani thali.', color: 'from-rose-700 to-orange-900' },
+      { name: 'Goa', state: 'Goa', tag: 'Coastal Escape', days: '4 Days', budget: '₹12,000', rating: 4.7, desc: 'Golden beaches, Latin Quarter charm, water sports, spice plantations, and coastal seafood.', color: 'from-indigo-700 to-teal-900' }
+    ];
+
+    const INTEREST_TAGS = ['Temples', 'Hill Stations', 'Beaches', 'Historical', 'Nature', 'Adventure', 'Food & Culture', 'Shopping', 'Wildlife', 'Family'];
+
+    const SAMPLE_ATTRACTIONS = [
+      { id: 'a1', name: 'Government Botanical Garden', category: 'Nature & Scenic', rating: 4.7, fee: 50, hours: '7:00 AM – 6:30 PM', duration: '2 hrs', dist: '2.5 km', desc: 'Lush 55-acre tiered garden featuring rare ferns, fossil tree, and flower shows.', added: true },
+      { id: 'a2', name: 'Ooty Lake & Boating', category: 'Must-visit', rating: 4.5, fee: 220, hours: '9:00 AM – 6:00 PM', duration: '1.5 hrs', dist: '1.8 km', desc: 'Scenic artificial lake surrounded by eucalyptus groves with pedal and motor boating.', added: true },
+      { id: 'a3', name: 'Doddabetta Peak', category: 'Nature & Scenic', rating: 4.6, fee: 10, hours: '7:00 AM – 6:00 PM', duration: '2 hrs', dist: '9.2 km', desc: 'Highest peak in the Nilgiris offering sweeping telescope views of the valley.', added: true },
+      { id: 'a4', name: 'Tea Museum & Factory', category: 'Historical', rating: 4.4, fee: 15, hours: '9:00 AM – 6:00 PM', duration: '1 hr', dist: '4.1 km', desc: 'Learn orthodox tea processing with fresh complimentary Nilgiri tea tasting.', added: true },
+      { id: 'a5', name: 'Pykara Falls & Lake', category: 'Hidden Gems', rating: 4.7, fee: 0, hours: '8:30 AM – 5:30 PM', duration: '2.5 hrs', dist: '20 km', desc: 'Cascading mountain waterfalls nestled in tranquil shola forests.', added: false },
+      { id: 'a6', name: 'Murugan Idli & Local Bakeries', category: 'Local Food', rating: 4.6, fee: 0, hours: '7:30 AM – 9:30 PM', duration: '1 hr', dist: '1.2 km', desc: 'Famous homemade chocolates, varkey biscuits, and steaming South Indian tiffin.', added: true },
+      { id: 'a7', name: 'Elk Hill Murugan Temple', category: 'Religious', rating: 4.5, fee: 0, hours: '6:00 AM – 8:00 PM', duration: '45 mins', dist: '3.0 km', desc: 'Peaceful hilltop shrine with a striking golden statue overlooking Ooty town.', added: false },
+      { id: 'a8', name: 'Rose Garden', category: 'Must-visit', rating: 4.5, fee: 40, hours: '7:30 AM – 6:30 PM', duration: '1.5 hrs', dist: '2.0 km', desc: 'Over 20,000 varieties of roses arranged across sunlit hillside terraces.', added: true }
+    ];
+
+    const SAMPLE_TRAINS = [
+      { id: 'tr1', number: '12671', name: 'Nilagiri Express (Blue Mountain)', depart: '21:05', arrive: '06:15', duration: '9h 10m', classes: ['SL', '3A', '2A', '1A'], fare: 540, status: 'RAC 12 (Est.)', days: 'Daily', rating: 4.6, policy: 'Standard RailOne refund rules apply', provider: 'RailOne', url: 'https://www.irctc.co.in' },
+      { id: 'tr2', number: '12679', name: 'Coimbatore Intercity Express', depart: '14:30', arrive: '22:15', duration: '7h 45m', classes: ['2S', 'CC'], fare: 390, status: 'Available (Est.)', days: 'Daily', rating: 4.4, policy: 'Free cancellation up to 48h prior', provider: 'RailOne', url: 'https://www.irctc.co.in' },
+      { id: 'tr3', number: '20643', name: 'MGR Chennai – CBE Vande Bharat', depart: '14:15', arrive: '20:05', duration: '5h 50m', classes: ['CC', 'EC'], fare: 1365, status: 'Available (Est.)', days: 'Except Wed', rating: 4.8, policy: 'Standard Vande Bharat refund rules', provider: 'RailOne', url: 'https://www.irctc.co.in' }
+    ];
+
+    const SAMPLE_BUSES = [
+      { id: 'bs1', operator: 'SETC Ultra Deluxe', type: 'Government Non-AC Seater', depart: '20:30', arrive: '06:45', duration: '10h 15m', fare: 620, rating: 4.1, seats: '14 left (Est.)', boarding: 'Koyambedu / Kilambakkam', dropping: 'Ooty Bus Stand', provider: 'SETC / TNSTC', url: 'https://www.tnstc.in' },
+      { id: 'bs2', operator: 'TNSTC AC Sleeper', type: 'Government AC Sleeper', depart: '21:15', arrive: '06:30', duration: '9h 15m', fare: 980, rating: 4.3, seats: '8 left (Est.)', boarding: 'Kilambakkam KCBT', dropping: 'Ooty Central', provider: 'TNSTC', url: 'https://www.tnstc.in' },
+      { id: 'bs3', operator: 'Parveen Travels Volvo', type: 'Private AC Multi-Axle Sleeper', depart: '22:00', arrive: '07:00', duration: '9h 00m', fare: 1350, rating: 4.7, seats: '6 left (Est.)', boarding: 'Guindy / Madhavaram', dropping: 'Charing Cross', provider: 'RedBus', url: 'https://www.redbus.in' },
+      { id: 'bs4', operator: 'KPN Electric Coach', type: 'Private Electric AC Semi-Sleeper', depart: '21:45', arrive: '07:10', duration: '9h 25m', fare: 1090, rating: 4.5, seats: '11 left (Est.)', boarding: 'Tambaram / Koyambedu', dropping: 'Ooty Bus Stand', provider: 'RedBus', url: 'https://www.redbus.in' }
+    ];
+
+    const SAMPLE_HOTELS = [
+      { id: 'h1', name: 'Zostel Ooty', tier: 'Budget', rate: 899, dist: '1.1 km from center', rating: 4.5, amenities: ['Free WiFi', 'Common Lounge', 'Cafe', 'Mountain View'], policy: 'Free cancellation 48h prior', url: 'https://www.booking.com' },
+      { id: 'h2', name: 'Nilgiri Mist Homestay', tier: 'Homestays', rate: 1650, dist: '2.4 km from center', rating: 4.7, amenities: ['Homemade Breakfast', 'Parking', 'Garden', 'Hot Water'], policy: 'Free cancellation 24h prior', url: 'https://www.booking.com' },
+      { id: 'h3', name: 'Sterling Ooty Fern Hill', tier: 'Standard', rate: 3200, dist: '3.2 km from center', rating: 4.4, amenities: ['Restaurant', 'Valley View', 'Kids Zone', 'Free Parking'], policy: 'Pay at hotel available', url: 'https://www.booking.com' },
+      { id: 'h4', name: 'Savoy – IHCL SeleQtions', tier: 'Resorts', rate: 7800, dist: '1.5 km from center', rating: 4.8, amenities: ['Spa', 'Heritage Lawn', 'Fine Dining', 'Heater'], policy: 'Refundable up to 7 days', url: 'https://www.booking.com' }
+    ];
+
+    const ITINERARY_PRESETS = {
+      default: [
+        { day: 1, title: 'Arrival & Classic Ooty Sights', items: [
+          { time: '06:30 – 07:30', title: 'Arrival & Freshen Up at Hotel', type: 'Check-in', mode: 'Local Cab', fee: 0, food: 0 },
+          { time: '08:00 – 09:00', title: 'South Indian Breakfast & Filter Coffee', type: 'Meal', mode: 'Walk', fee: 0, food: 220 },
+          { time: '09:30 – 11:30', title: 'Government Botanical Garden', type: 'Sightseeing', mode: 'Auto', fee: 50, food: 0 },
+          { time: '12:00 – 13:30', title: 'Ooty Lake & Boating', type: 'Sightseeing', mode: 'Auto', fee: 220, food: 0 },
+          { time: '13:30 – 14:30', title: 'Lunch at Local Veg/Non-Veg Cafe', type: 'Meal', mode: 'Walk', fee: 0, food: 350 },
+          { time: '15:00 – 16:30', title: 'Rose Garden Terrace Walk', type: 'Sightseeing', mode: 'Auto', fee: 40, food: 0 },
+          { time: '18:00 – 20:30', title: 'Commercial Road Chocolates & Dinner', type: 'Food & Shop', mode: 'Walk', fee: 0, food: 400 }
+        ]},
+        { day: 2, title: 'Peaks, Tea Trails & Panoramas', items: [
+          { time: '07:30 – 08:30', title: 'Breakfast at Stay', type: 'Meal', mode: 'On-site', fee: 0, food: 180 },
+          { time: '09:00 – 11:30', title: 'Doddabetta Peak Viewpoint', type: 'Sightseeing', mode: 'Shared Cab', fee: 10, food: 0 },
+          { time: '12:00 – 13:00', title: 'Tea Museum & Factory Tasting', type: 'Sightseeing', mode: 'Shared Cab', fee: 15, food: 0 },
+          { time: '13:30 – 14:30', title: 'Midday Lunch & Rest', type: 'Meal', mode: 'Cab', fee: 0, food: 320 },
+          { time: '15:30 – 17:00', title: 'St. Stephen\'s Church & Town Stroll', type: 'Leisure', mode: 'Walk', fee: 0, food: 120 },
+          { time: '20:30 – 06:30', title: 'Return Overnight Journey', type: 'Transport', mode: 'Train/Bus', fee: 0, food: 250 }
+        ]}
+      ],
+      cheaper: [
+        { day: 1, title: 'Budget-Smart Ooty Explorer', items: [
+          { time: '06:30 – 08:00', title: 'Arrival & Budget Hostel Check-in', type: 'Check-in', mode: 'Town Bus', fee: 0, food: 0 },
+          { time: '08:30 – 09:15', title: 'Local Tiffin Breakfast', type: 'Meal', mode: 'Walk', fee: 0, food: 100 },
+          { time: '09:30 – 11:30', title: 'Botanical Garden (Public Bus)', type: 'Sightseeing', mode: 'Town Bus', fee: 50, food: 0 },
+          { time: '12:30 – 13:30', title: 'Budget Thali Lunch', type: 'Meal', mode: 'Walk', fee: 0, food: 160 },
+          { time: '14:30 – 16:30', title: 'Elk Hill Murugan Temple (Free)', type: 'Sightseeing', mode: 'Walk', fee: 0, food: 0 },
+          { time: '18:00 – 19:30', title: 'Street Snacks & Tea', type: 'Meal', mode: 'Walk', fee: 0, food: 140 }
+        ]},
+        { day: 2, title: 'Free Viewpoints & Departure', items: [
+          { time: '08:00 – 09:00', title: 'Breakfast & Check-out', type: 'Meal', mode: 'Walk', fee: 0, food: 110 },
+          { time: '09:30 – 12:00', title: 'Doddabetta Peak (Budget Shared Auto)', type: 'Sightseeing', mode: 'Shared Auto', fee: 10, food: 0 },
+          { time: '13:00 – 14:00', title: 'Simple South Indian Lunch', type: 'Meal', mode: 'Walk', fee: 0, food: 150 },
+          { time: '15:00 – 17:00', title: 'Ooty Lake Walkway (Free Entry)', type: 'Leisure', mode: 'Walk', fee: 0, food: 60 },
+          { time: '20:30 – 06:30', title: 'Return Sleeper Train / SETC Bus', type: 'Transport', mode: 'Train/Bus', fee: 0, food: 120 }
+        ]}
+      ]
+    };
+
+    const state = {
+      route: 'home',
+      workspaceTab: 'overview',
+      activeTrip: {
+        id: 'trip-ooty-01',
+        from: 'Chennai Egmore (MS)',
+        destinations: ['Ooty'],
+        departDate: '2026-12-26',
+        returnDate: '2026-12-28',
+        adults: 2,
+        children: 0,
+        transportPref: 'Both',
+        budget: 10000,
+        railClass: 'AC 3 Tier',
+        busPref: 'AC Sleeper',
+        hotelTier: 'Homestays',
+        interests: ['Hill Stations', 'Nature', 'Food & Culture'],
+        foodPref: 'Vegetarian',
+        accessibility: 'Standard',
+        onwardPick: { type: 'train', id: 'tr1', label: 'Nilagiri Express (12671)', cost: 540, provider: 'RailOne' },
+        returnPick: { type: 'bus', id: 'bs2', label: 'TNSTC AC Sleeper', cost: 980, provider: 'TNSTC' },
+        hotelId: 'h2',
+        budgetPlan: 'Standard',
+        preset: 'default',
+        attractions: JSON.parse(JSON.stringify(SAMPLE_ATTRACTIONS)),
+        checklist: [
+          { id: 'c1', cat: 'Documents', text: 'Government ID Proof (Aadhaar / Driving License)', done: true },
+          { id: 'c2', cat: 'Documents', text: 'Train / Bus ticket PDF & PNR note', done: false },
+          { id: 'c3', cat: 'Documents', text: 'Hotel booking confirmation', done: false },
+          { id: 'c4', cat: 'Essentials', text: 'Light sweater / jacket for Ooty evenings', done: false },
+          { id: 'c5', cat: 'Health', text: 'Motion sickness tablets & basic medicines', done: true },
+          { id: 'c6', cat: 'Gear', text: 'Power bank, charging cables & umbrella', done: false }
+        ]
+      },
+      savedTrips: [
+        { id: 'trip-ooty-01', title: 'Chennai → Ooty', dates: 'Dec 26 – Dec 28, 2026', travelers: 2, budget: 10000, mode: 'Train + Bus' },
+        { id: 'trip-pondy-02', title: 'Madhavaram → Pondicherry', dates: 'Jan 15 – Jan 17, 2027', travelers: 2, budget: 6500, mode: 'Bus' }
+      ],
+      savedBookings: [
+        { id: 'b1', provider: 'RailOne', service: 'Nilagiri Express (12671)', leg: 'Onward', pnr: '4529103847', amount: 1080, dataSource: 'user_entered' }
+      ],
+      chat: [
+        { role: 'ai', text: 'Hi! I\'m your **TripPilot AI Assistant**, grounded in your **Chennai → Ooty** trip (2 travelers, ₹10,000 budget). Ask me to optimize costs, swap attractions, or check if a 2-day pace fits!', action: null }
+      ],
+      transportSort: 'cheapest',
+      budgetChart: null
+    };
+
+    // =========================================================================
+    // NAVIGATION & HELPERS
+    // =========================================================================
+    function navigate(route, tab) {
+      state.route = route;
+      if (tab) state.workspaceTab = tab;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      render();
+    }
+
+    function setWorkspaceTab(tab) {
+      state.workspaceTab = tab;
+      render();
+    }
+
+    function showToast(msg, type = 'success') {
+      const el = document.getElementById('toast');
+      const bg = type === 'error' ? 'bg-red-600' : 'bg-navy';
+      el.innerHTML = `<div class="toast-enter ${bg} text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-xl flex items-center gap-2 border border-white/10">
+        <i data-lucide="${type === 'error' ? 'alert-circle' : 'check-circle-2'}" class="w-4 h-4 text-teal-light"></i>
+        <span>${msg}</span>
+      </div>`;
+      el.classList.remove('hidden');
+      lucide.createIcons();
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 3000);
+    }
+
+    function formatINR(n) {
+      return '₹' + Math.round(n).toLocaleString('en-IN');
+    }
+
+    function getTravelers() {
+      return Math.max(1, (Number(state.activeTrip.adults) || 1) + (Number(state.activeTrip.children) || 0));
+    }
+
+    function computeBudget() {
+      const t = state.activeTrip;
+      const travelers = getTravelers();
+      const hotel = SAMPLE_HOTELS.find(h => h.id === t.hotelId) || SAMPLE_HOTELS[1];
+      const mult = t.budgetPlan === 'Budget' ? 0.75 : t.budgetPlan === 'Premium' ? 1.45 : 1.0;
+
+      const transport = (t.onwardPick.cost + t.returnPick.cost) * travelers;
+      const accommodation = Math.round(hotel.rate * 2 * Math.ceil(travelers / 2) * (t.budgetPlan === 'Budget' ? 0.7 : t.budgetPlan === 'Premium' ? 1.5 : 1));
+      const localTransport = Math.round((t.preset === 'cheaper' ? 450 : 950) * mult);
+      const entryFees = t.attractions.filter(a => a.added).reduce((s, a) => s + a.fee * travelers, 0);
+      const food = Math.round((t.preset === 'cheaper' ? 750 : 1250) * travelers * mult);
+      const shopping = Math.round(600 * mult);
+      const contingency = Math.round((transport + accommodation + food) * 0.08);
+      const total = transport + accommodation + localTransport + entryFees + food + shopping + contingency;
+      const perPerson = Math.round(total / travelers);
+      const remaining = t.budget - total;
+
+      return { transport, accommodation, localTransport, entryFees, food, shopping, contingency, total, perPerson, remaining, travelers };
+    }
+
+    // =========================================================================
+    // VIEW RENDERERS
+    // =========================================================================
+    function renderHome() {
+      return `
+        <div class="fade-in">
+          <!-- Hero -->
+          <section class="bg-gradient-to-br from-navy via-navy-light to-teal-dark text-white relative overflow-hidden">
+            <div class="absolute inset-0 opacity-10" style="background-image: radial-gradient(circle at 2px 2px, white 1px, transparent 0); background-size: 28px 28px;"></div>
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-20 relative z-10">
+              <div class="max-w-3xl">
+                <div class="inline-flex items-center gap-2 bg-white/10 border border-white/15 px-3 py-1 rounded-full text-xs font-medium text-teal-200 mb-5">
+                  <i data-lucide="sparkles" class="w-3.5 h-3.5 text-accent-light"></i>
+                  AI-Powered Smart Travel Planner & Booking Hub
+                </div>
+                <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight mb-4">
+                  Plan Smarter. <span class="text-teal-light">Travel Better.</span> Explore More.
+                </h1>
+                <p class="text-slate-200 text-sm sm:text-lg mb-8 max-w-2xl">
+                  Build zero-overlap day-wise itineraries, compare RailOne trains against RedBus, TNSTC & SETC buses, optimize every rupee of your budget, and redirect safely to authorized partners.
+                </p>
+              </div>
+
+              <!-- Quick Search Bar -->
+              <form onsubmit="quickPlanSubmit(event)" class="bg-white text-slate-900 rounded-2xl p-3 sm:p-4 shadow-2xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">From</label>
+                  <input id="qh-from" list="city-list" value="${state.activeTrip.from}" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-teal focus:outline-none" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">To</label>
+                  <input id="qh-to" list="city-list" value="${state.activeTrip.destinations[0]}" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-teal focus:outline-none" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Dates</label>
+                  <input id="qh-date" type="date" value="${state.activeTrip.departDate}" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-teal focus:outline-none" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Travelers & Mode</label>
+                  <select id="qh-mode" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white">
+                    <option value="Both">Train + Bus</option>
+                    <option value="Train">Train Only</option>
+                    <option value="Bus">Bus Only</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Budget (INR)</label>
+                  <input id="qh-budget" type="number" value="${state.activeTrip.budget}" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-teal focus:outline-none" />
+                </div>
+                <button type="submit" class="w-full bg-accent hover:bg-accent-dark text-white font-bold py-2.5 px-4 rounded-xl text-sm transition shadow-md flex items-center justify-center gap-2">
+                  <i data-lucide="search" class="w-4 h-4"></i> Plan Trip
+                </button>
+              </form>
+              <datalist id="city-list">${CITY_SUGGESTIONS.map(c => `<option value="${c}"></option>`).join('')}</datalist>
+            </div>
+          </section>
+
+          <!-- Popular Destinations -->
+          <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="flex items-end justify-between mb-6">
+              <div>
+                <h2 class="text-2xl font-bold text-navy">Trending Destinations</h2>
+                <p class="text-sm text-slate-500">Tap any destination to launch a smart plan instantly</p>
+              </div>
+              <button onclick="navigate('plan')" class="text-teal font-semibold text-sm hover:underline">Custom Trip →</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              ${POPULAR_DESTINATIONS.map(d => `
+                <div onclick="pickDestination('${d.name}')" class="cursor-pointer group bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition border border-slate-200 flex flex-col">
+                  <div class="h-32 bg-gradient-to-br ${d.color} p-4 flex flex-col justify-between text-white">
+                    <div class="flex items-center justify-between">
+                      <span class="text-[11px] font-semibold bg-white/20 backdrop-blur px-2.5 py-0.5 rounded-full">${d.tag}</span>
+                      <span class="text-xs font-bold flex items-center gap-1"><i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400 text-amber-400"></i> ${d.rating}</span>
+                    </div>
+                    <div>
+                      <h3 class="text-xl font-extrabold">${d.name}</h3>
+                      <div class="text-xs text-white/80">${d.state}</div>
+                    </div>
+                  </div>
+                  <div class="p-4 flex-1 flex flex-col justify-between">
+                    <p class="text-xs text-slate-600 mb-4">${d.desc}</p>
+                    <div class="flex items-center justify-between text-xs pt-3 border-t border-slate-100">
+                      <span class="font-medium text-slate-500">${d.days}</span>
+                      <span class="font-bold text-teal">From ${d.budget}</span>
+                    </div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </section>
+
+          <!-- How It Works -->
+          <section class="bg-white border-y border-slate-200 py-12">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <h2 class="text-2xl font-bold text-navy text-center mb-8">How TripPilot Works</h2>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                ${[
+                  { step: '01', icon: 'sliders', title: 'Tell Us Your Style', desc: 'Enter start, multi-city stops, dates, travelers, budget, rail class, bus preference, and interests.' },
+                  { step: '02', icon: 'sparkles', title: 'AI Optimizes Everything', desc: 'Discover categorized attractions, generate zero-overlap itineraries, and balance every rupee automatically.' },
+                  { step: '03', icon: 'external-link', title: 'Compare & Redirect Safely', desc: 'Compare RailOne trains vs. RedBus, TNSTC & SETC buses. Book directly on partner sites and save your PNR.' }
+                ].map(s => `
+                  <div class="p-6 rounded-2xl bg-slate-50 border border-slate-200 relative">
+                    <span class="text-3xl font-black text-slate-200 absolute top-4 right-5">${s.step}</span>
+                    <div class="w-11 h-11 rounded-xl bg-teal/10 text-teal flex items-center justify-center mb-4">
+                      <i data-lucide="${s.icon}" class="w-5 h-5"></i>
+                    </div>
+                    <h3 class="font-bold text-navy mb-2">${s.title}</h3>
+                    <p class="text-sm text-slate-600">${s.desc}</p>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    function renderPlan() {
+      const t = state.activeTrip;
+      return `
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 py-8 fade-in">
+          <div class="mb-6">
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-navy">Plan Your Smart Trip</h1>
+            <p class="text-sm text-slate-500 mt-1">Customize your route, transport preferences, interests, and budget in INR.</p>
+          </div>
+          <form onsubmit="submitPlanForm(event)" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8 space-y-6">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Starting Location / Station *</label>
+                <input name="from" list="city-list-plan" required value="${t.from}" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-teal focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Destination(s) (comma-separated) *</label>
+                <input name="destinations" list="city-list-plan" required value="${t.destinations.join(', ')}" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-teal focus:outline-none" />
+              </div>
+            </div>
+            <datalist id="city-list-plan">${CITY_SUGGESTIONS.map(c => `<option value="${c}"></option>`).join('')}</datalist>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Departure *</label>
+                <input name="departDate" type="date" required value="${t.departDate}" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Return *</label>
+                <input name="returnDate" type="date" required value="${t.returnDate}" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Adults *</label>
+                <input name="adults" type="number" min="1" max="15" required value="${t.adults}" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Children</label>
+                <input name="children" type="number" min="0" max="10" value="${t.children}" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Transport Preference</label>
+                <select name="transportPref" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm bg-white">
+                  ${['Both', 'Train', 'Bus'].map(m => `<option ${t.transportPref === m ? 'selected' : ''}>${m}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Estimated Budget (INR) *</label>
+                <input name="budget" type="number" min="1000" step="500" required value="${t.budget}" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Accommodation Tier</label>
+                <select name="hotelTier" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm bg-white">
+                  ${['Budget', 'Homestays', 'Standard', 'Resorts'].map(m => `<option ${t.hotelTier === m ? 'selected' : ''}>${m}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Preferred Rail Class</label>
+                <select name="railClass" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm bg-white">
+                  ${['General', 'Sleeper', 'AC 3 Tier', 'AC 2 Tier', 'AC First Class'].map(m => `<option ${t.railClass === m ? 'selected' : ''}>${m}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Bus Preference</label>
+                <select name="busPref" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm bg-white">
+                  ${['Government', 'Private', 'AC Sleeper', 'Non-AC', 'Semi-sleeper'].map(m => `<option ${t.busPref === m ? 'selected' : ''}>${m}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-2">Interests</label>
+              <div class="flex flex-wrap gap-2">
+                ${INTEREST_TAGS.map(tag => {
+                  const active = t.interests.includes(tag);
+                  return `<button type="button" onclick="toggleInterest('${tag}')" class="px-3 py-1.5 rounded-full text-xs font-medium border transition ${active ? 'bg-teal text-white border-teal' : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-teal'}">${tag}</button>`;
+                }).join('')}
+              </div>
+            </div>
+
+            <div class="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <span class="text-xs text-slate-500">All fares shown are estimated sample data; bookings redirect to partner sites.</span>
+              <button type="submit" class="w-full sm:w-auto bg-accent hover:bg-accent-dark text-white font-bold px-6 py-3 rounded-xl text-sm shadow-lg transition flex items-center justify-center gap-2">
+                <i data-lucide="sparkles" class="w-4 h-4"></i> Generate Smart Trip Plan
+              </button>
+            </div>
+          </form>
+        </div>
+      `;
+    }
+
+    function renderWorkspace() {
+      const t = state.activeTrip;
+      const b = computeBudget();
+      const tabs = [
+        { id: 'overview', label: 'Overview', icon: 'layout-dashboard' },
+        { id: 'attractions', label: 'Attractions', icon: 'landmark' },
+        { id: 'itinerary', label: 'Itinerary', icon: 'calendar-clock' },
+        { id: 'transport', label: 'Trains & Buses', icon: 'train-front' },
+        { id: 'hotels', label: 'Hotels', icon: 'bed-double' },
+        { id: 'budget', label: 'Budget', icon: 'pie-chart' },
+        { id: 'map', label: 'Map & Checklist', icon: 'map-pin' }
+      ];
+
+      let content = '';
+      if (state.workspaceTab === 'overview') {
+        content = `
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="text-xs text-slate-500 mb-1">Estimated Total</div>
+              <div class="text-xl sm:text-2xl font-extrabold text-navy">${formatINR(b.total)}</div>
+              <div class="text-[11px] text-teal font-medium mt-1">${b.travelers} traveler(s)</div>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="text-xs text-slate-500 mb-1">Per Person</div>
+              <div class="text-xl sm:text-2xl font-extrabold text-navy">${formatINR(b.perPerson)}</div>
+              <div class="text-[11px] text-slate-500 mt-1">Plan: ${t.budgetPlan}</div>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="text-xs text-slate-500 mb-1">Remaining Budget</div>
+              <div class="text-xl sm:text-2xl font-extrabold ${b.remaining >= 0 ? 'text-teal' : 'text-red-600'}">${formatINR(b.remaining)}</div>
+              <div class="text-[11px] text-slate-500 mt-1">Target: ${formatINR(t.budget)}</div>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="text-xs text-slate-500 mb-1">Attractions Selected</div>
+              <div class="text-xl sm:text-2xl font-extrabold text-navy">${t.attractions.filter(a => a.added).length} / ${t.attractions.length}</div>
+              <div class="text-[11px] text-accent font-medium mt-1">${t.transportPref} • ${t.hotelTier}</div>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+              <h3 class="font-bold text-navy mb-3 flex items-center gap-2"><i data-lucide="route" class="w-4 h-4 text-teal"></i> Selected Transport Legs</h3>
+              <div class="space-y-3 text-sm">
+                <div class="p-3 bg-slate-50 rounded-xl flex items-center justify-between gap-2">
+                  <div>
+                    <span class="text-[10px] font-bold uppercase text-teal">Onward</span>
+                    <div class="font-semibold text-navy">${t.onwardPick.label}</div>
+                    <div class="text-xs text-slate-500">via ${t.onwardPick.provider} • Estimated</div>
+                  </div>
+                  <div class="text-right font-bold text-navy">${formatINR(t.onwardPick.cost)}<span class="text-[10px] font-normal text-slate-500">/pax</span></div>
+                </div>
+                <div class="p-3 bg-slate-50 rounded-xl flex items-center justify-between gap-2">
+                  <div>
+                    <span class="text-[10px] font-bold uppercase text-accent">Return</span>
+                    <div class="font-semibold text-navy">${t.returnPick.label}</div>
+                    <div class="text-xs text-slate-500">via ${t.returnPick.provider} • Estimated</div>
+                  </div>
+                  <div class="text-right font-bold text-navy">${formatINR(t.returnPick.cost)}<span class="text-[10px] font-normal text-slate-500">/pax</span></div>
+                </div>
+              </div>
+              <button onclick="setWorkspaceTab('transport')" class="mt-4 w-full py-2 text-xs font-semibold text-teal border border-teal/30 rounded-lg hover:bg-teal/5">Compare All Trains & Buses →</button>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+              <h3 class="font-bold text-navy mb-3 flex items-center gap-2"><i data-lucide="sparkles" class="w-4 h-4 text-accent"></i> Quick Optimization</h3>
+              <p class="text-xs text-slate-600 mb-4">Use one-click presets or chat with TripPilot AI to rebalance your itinerary and stay comfortably within budget.</p>
+              <div class="flex flex-wrap gap-2 mb-4">
+                <button onclick="applyPreset('cheaper')" class="px-3 py-1.5 text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg hover:bg-emerald-100">Make Cheaper</button>
+                <button onclick="applyPreset('default')" class="px-3 py-1.5 text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 rounded-lg hover:bg-slate-200">Balanced Pace</button>
+                <button onclick="navigate('assistant')" class="px-3 py-1.5 text-xs font-semibold bg-navy text-white rounded-lg hover:bg-navy-light">Ask AI Assistant</button>
+              </div>
+              <div class="text-xs bg-amber-50 border border-amber-200 text-amber-800 rounded-xl p-3">
+                <strong>Honesty Notice:</strong> All fares and seat statuses are <code class="bg-amber-100 px-1 rounded">dataSource: "estimated"</code>. Live bookings always happen on RailOne, RedBus, TNSTC, SETC, or hotel partner websites.
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (state.workspaceTab === 'attractions') {
+        content = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${t.attractions.map(a => `
+              <div class="bg-white rounded-2xl border ${a.added ? 'border-teal ring-1 ring-teal/20' : 'border-slate-200'} p-4 shadow-sm flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between gap-2 mb-2">
+                    <span class="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${a.category}</span>
+                    <span class="text-xs font-bold text-amber-600 flex items-center gap-0.5"><i data-lucide="star" class="w-3 h-3 fill-amber-400 text-amber-400"></i> ${a.rating}</span>
+                  </div>
+                  <h4 class="font-bold text-navy text-sm mb-1">${a.name}</h4>
+                  <p class="text-xs text-slate-600 mb-3">${a.desc}</p>
+                  <div class="text-[11px] text-slate-500 space-y-1 mb-4">
+                    <div><i data-lucide="clock" class="w-3 h-3 inline mr-1"></i>${a.hours} (${a.duration})</div>
+                    <div><i data-lucide="map-pin" class="w-3 h-3 inline mr-1"></i>${a.dist} from hub • Fee: <strong>${a.fee === 0 ? 'Free' : formatINR(a.fee)}</strong></div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 pt-3 border-t border-slate-100">
+                  <button onclick="toggleAttraction('${a.id}')" class="flex-1 py-1.5 rounded-lg text-xs font-semibold transition ${a.added ? 'bg-teal text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+                    ${a.added ? '✓ Added to Trip' : '+ Add to Trip'}
+                  </button>
+                  <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a.name + ' ' + t.destinations[0])}" target="_blank" rel="noopener" class="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:text-teal" title="Open in Google Maps">
+                    <i data-lucide="external-link" class="w-4 h-4"></i>
+                  </a>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (state.workspaceTab === 'itinerary') {
+        const days = ITINERARY_PRESETS[t.preset] || ITINERARY_PRESETS.default;
+        content = `
+          <div class="flex flex-wrap items-center gap-2 mb-5">
+            <span class="text-xs font-semibold text-slate-500 mr-1">Regenerate Preset:</span>
+            ${[
+              { id: 'default', label: 'Balanced' },
+              { id: 'cheaper', label: 'Cheaper' },
+              { id: 'default', label: 'Family-Friendly' },
+              { id: 'cheaper', label: 'Relaxed' }
+            ].map(p => `<button onclick="applyPreset('${p.id}')" class="px-3 py-1.5 rounded-full text-xs font-semibold border transition ${t.preset === p.id && (p.label === 'Balanced' || p.label === 'Cheaper') ? 'bg-navy text-white border-navy' : 'bg-white text-slate-600 border-slate-200 hover:border-teal'}">${p.label}</button>`).join('')}
+          </div>
+          <div class="space-y-6">
+            ${days.map(d => `
+              <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                <h3 class="font-extrabold text-navy text-base mb-4">Day ${d.day}: ${d.title}</h3>
+                <div class="space-y-3 border-l-2 border-teal/30 pl-4 ml-1">
+                  ${d.items.map(it => `
+                    <div class="relative bg-slate-50 rounded-xl p-3 border border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <span class="absolute -left-[22px] top-4 w-3 h-3 rounded-full bg-teal border-2 border-white"></span>
+                      <div>
+                        <div class="text-[11px] font-bold text-teal">${it.time} • ${it.type}</div>
+                        <div class="font-semibold text-navy text-sm">${it.title}</div>
+                        <div class="text-xs text-slate-500">Local Mode: ${it.mode}</div>
+                      </div>
+                      <div class="flex items-center gap-2 text-xs shrink-0">
+                        ${it.fee > 0 ? `<span class="bg-white border border-slate-200 px-2 py-0.5 rounded-md">Entry ${formatINR(it.fee)}</span>` : ''}
+                        ${it.food > 0 ? `<span class="bg-orange-50 text-accent-dark border border-orange-200 px-2 py-0.5 rounded-md">Food ~${formatINR(it.food)}</span>` : ''}
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (state.workspaceTab === 'transport') {
+        content = `
+          <div class="bg-gradient-to-r from-navy to-teal-dark text-white rounded-2xl p-4 sm:p-5 mb-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+              <h3 class="font-bold text-base flex items-center gap-2"><i data-lucide="award" class="w-5 h-5 text-accent-light"></i> Smart Recommendation Engine</h3>
+              <span class="text-[10px] bg-white/15 px-2.5 py-0.5 rounded-full">dataSource: "estimated"</span>
+            </div>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+              <div class="bg-white/10 rounded-xl p-3"><div class="text-teal-200">Cheapest</div><div class="font-bold text-sm mt-0.5">Intercity Express • ₹390</div></div>
+              <div class="bg-white/10 rounded-xl p-3"><div class="text-teal-200">Fastest</div><div class="font-bold text-sm mt-0.5">Vande Bharat • 5h 50m</div></div>
+              <div class="bg-white/10 rounded-xl p-3"><div class="text-teal-200">Most Comfortable</div><div class="font-bold text-sm mt-0.5">Parveen Volvo • 4.7★</div></div>
+              <div class="bg-white/10 rounded-xl p-3"><div class="text-teal-200">Best Overall Value</div><div class="font-bold text-sm mt-0.5">Nilagiri Express • ₹540</div></div>
+            </div>
+          </div>
+
+          <h4 class="font-bold text-navy mb-3 flex items-center gap-2"><i data-lucide="train-front" class="w-4 h-4 text-teal"></i> Trains (Primary: RailOne)</h4>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+            ${SAMPLE_TRAINS.map(tr => `
+              <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between mb-1">
+                    <span class="text-[10px] font-bold bg-teal/10 text-teal px-2 py-0.5 rounded">${tr.provider} • Estimated</span>
+                    <span class="text-xs font-bold text-navy">${tr.number}</span>
+                  </div>
+                  <h5 class="font-bold text-navy text-sm mb-2">${tr.name}</h5>
+                  <div class="flex items-center justify-between text-xs bg-slate-50 p-2.5 rounded-xl mb-2">
+                    <div><div class="font-bold text-navy">${tr.depart}</div><div class="text-[10px] text-slate-500">Depart</div></div>
+                    <div class="text-center text-[10px] text-slate-500">${tr.duration}</div>
+                    <div class="text-right"><div class="font-bold text-navy">${tr.arrive}</div><div class="text-[10px] text-slate-500">Arrive</div></div>
+                  </div>
+                  <div class="text-[11px] text-slate-600 mb-3">Status: <strong>${tr.status}</strong> • Classes: ${tr.classes.join(', ')}</div>
+                </div>
+                <div class="pt-3 border-t border-slate-100 space-y-2">
+                  <div class="flex items-center justify-between">
+                    <span class="text-lg font-extrabold text-navy">${formatINR(tr.fare)}</span>
+                    <button onclick="selectLeg('onward','train','${tr.id}','${tr.name}',${tr.fare},'RailOne')" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-teal text-white hover:bg-teal-dark">Pick Onward</button>
+                  </div>
+                  <div class="flex gap-2">
+                    <a href="${tr.url}" target="_blank" rel="noopener" class="flex-1 text-center text-[11px] font-semibold py-1.5 rounded-lg border border-navy text-navy hover:bg-navy hover:text-white transition">Book on RailOne ↗</a>
+                    <button onclick="openPnrModal('RailOne','${tr.name}',${tr.fare})" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200">Save PNR</button>
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <h4 class="font-bold text-navy mb-3 flex items-center gap-2"><i data-lucide="bus" class="w-4 h-4 text-accent"></i> Buses (RedBus, TNSTC, SETC)</h4>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${SAMPLE_BUSES.map(bs => `
+              <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between mb-1">
+                    <span class="text-[10px] font-bold bg-orange-50 text-accent-dark px-2 py-0.5 rounded">${bs.provider} • Estimated</span>
+                    <span class="text-xs font-bold text-amber-600">★ ${bs.rating}</span>
+                  </div>
+                  <h5 class="font-bold text-navy text-sm">${bs.operator}</h5>
+                  <div class="text-[11px] text-slate-500 mb-2">${bs.type}</div>
+                  <div class="text-xs bg-slate-50 p-2.5 rounded-xl flex items-center justify-between mb-2">
+                    <span><strong>${bs.depart}</strong> → <strong>${bs.arrive}</strong> (${bs.duration})</span>
+                    <span class="text-teal font-semibold">${bs.seats}</span>
+                  </div>
+                  <div class="text-[11px] text-slate-500 mb-3">Boarding: ${bs.boarding}</div>
+                </div>
+                <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-lg font-extrabold text-navy">${formatINR(bs.fare)}</span>
+                  <div class="flex gap-1.5">
+                    <button onclick="selectLeg('return','bus','${bs.id}','${bs.operator}',${bs.fare},'${bs.provider}')" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-accent text-white hover:bg-accent-dark">Pick Return</button>
+                    <a href="${bs.url}" target="_blank" rel="noopener" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50">Book ↗</a>
+                    <button onclick="openPnrModal('${bs.provider}','${bs.operator}',${bs.fare})" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700">Save Ref</button>
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (state.workspaceTab === 'hotels') {
+        content = `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${SAMPLE_HOTELS.map(h => {
+              const selected = t.hotelId === h.id;
+              return `
+                <div class="bg-white rounded-2xl border ${selected ? 'border-teal ring-2 ring-teal/20' : 'border-slate-200'} p-5 shadow-sm flex flex-col justify-between">
+                  <div>
+                    <div class="flex items-center justify-between mb-2">
+                      <span class="text-[10px] font-bold uppercase bg-slate-100 text-slate-700 px-2 py-0.5 rounded">${h.tier} • Estimated</span>
+                      <span class="text-xs font-bold text-amber-600">★ ${h.rating}</span>
+                    </div>
+                    <h4 class="font-bold text-navy text-base">${h.name}</h4>
+                    <div class="text-xs text-slate-500 mb-3">${h.dist} • ${h.policy}</div>
+                    <div class="flex flex-wrap gap-1.5 mb-4">
+                      ${h.amenities.map(am => `<span class="text-[11px] bg-slate-50 border border-slate-200 px-2 py-0.5 rounded-md text-slate-600">${am}</span>`).join('')}
+                    </div>
+                  </div>
+                  <div class="flex items-center justify-between pt-3 border-t border-slate-100">
+                    <div>
+                      <span class="text-xl font-extrabold text-navy">${formatINR(h.rate)}</span>
+                      <span class="text-xs text-slate-500">/night</span>
+                    </div>
+                    <div class="flex gap-2">
+                      <button onclick="selectHotel('${h.id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold ${selected ? 'bg-teal text-white' : 'bg-navy text-white hover:bg-navy-light'}">${selected ? '✓ Selected' : 'Select'}</button>
+                      <a href="${h.url}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 text-slate-700">Book ↗</a>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else if (state.workspaceTab === 'budget') {
+        content = `
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <div class="flex gap-2">
+              ${['Budget', 'Standard', 'Premium'].map(p => `
+                <button onclick="setBudgetPlan('${p}')" class="px-4 py-2 rounded-xl text-xs font-bold border transition ${t.budgetPlan === p ? 'bg-navy text-white border-navy' : 'bg-white text-slate-700 border-slate-200'}">${p} Plan</button>
+              `).join('')}
+            </div>
+            <div class="text-xs ${b.remaining >= 0 ? 'text-teal bg-teal/10 border-teal/20' : 'text-red-700 bg-red-50 border-red-200'} border px-3 py-1.5 rounded-xl font-semibold">
+              ${b.remaining >= 0 ? `Under budget by ${formatINR(b.remaining)}` : `Over budget by ${formatINR(Math.abs(b.remaining))}`}
+            </div>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+              <h4 class="font-bold text-navy mb-4">Cost Breakdown Chart</h4>
+              <div class="h-64"><canvas id="budget-chart"></canvas></div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-2.5 text-sm">
+              <h4 class="font-bold text-navy mb-3">Detailed Estimate (${b.travelers} Traveler${b.travelers > 1 ? 's' : ''})</h4>
+              ${[
+                ['Onward + Return Transport', b.transport],
+                ['Accommodation (2 Nights)', b.accommodation],
+                ['Local Transport', b.localTransport],
+                ['Attraction Entry Fees', b.entryFees],
+                ['Food & Beverages', b.food],
+                ['Shopping & Misc', b.shopping],
+                ['Emergency Contingency (8%)', b.contingency]
+              ].map(([k, v]) => `<div class="flex justify-between py-1.5 border-b border-slate-100"><span class="text-slate-600">${k}</span><span class="font-semibold text-navy">${formatINR(v)}</span></div>`).join('')}
+              <div class="flex justify-between pt-2 text-base font-extrabold text-navy">
+                <span>Grand Total</span><span>${formatINR(b.total)}</span>
+              </div>
+              <p class="text-[11px] text-slate-500 pt-2">Assumptions: Fares are estimated sample rates. Switching to Budget Plan or Cheaper itinerary preset lowers food & local transport costs.</p>
+            </div>
+          </div>
+        `;
+      } else if (state.workspaceTab === 'map') {
+        const doneCount = t.checklist.filter(c => c.done).length;
+        const pct = Math.round((doneCount / t.checklist.length) * 100);
+        content = `
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+              <div class="flex items-center justify-between mb-3">
+                <h4 class="font-bold text-navy">Route & Pin Preview</h4>
+                <a href="https://www.openstreetmap.org/search?query=${encodeURIComponent(t.destinations[0])}" target="_blank" rel="noopener" class="text-xs font-semibold text-teal hover:underline">OpenStreetMap ↗</a>
+              </div>
+              <svg viewBox="0 0 400 240" class="w-full h-56 rounded-xl bg-sky-50 border border-slate-200">
+                <path d="M0 180 Q120 140 220 160 T400 120 L400 240 L0 240 Z" fill="#DCFCE7" />
+                <path d="M60 190 C130 150, 210 110, 320 75" stroke="#0D9488" stroke-width="3" stroke-dasharray="6 5" fill="none" />
+                <circle cx="60" cy="190" r="8" fill="#0B1F3A" /><text x="45" y="215" font-size="10" font-weight="700" fill="#0B1F3A">Start</text>
+                <circle cx="205" cy="126" r="6" fill="#0D9488" /><text x="180" y="146" font-size="9" fill="#0F766E">Rail / Bus Hub</text>
+                <circle cx="320" cy="75" r="9" fill="#F97316" /><text x="295" y="60" font-size="11" font-weight="700" fill="#EA580C">${t.destinations[0]}</text>
+                <circle cx="345" cy="110" r="5" fill="#0D9488" /><text x="305" y="128" font-size="9" fill="#334155">Hotel & Sights</text>
+              </svg>
+              <p class="text-[11px] text-slate-500 mt-2">Interactive fallback vector map. Connect Google Maps API key in production for live turn-by-turn routing.</p>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+              <div class="flex items-center justify-between mb-2">
+                <h4 class="font-bold text-navy">Travel Checklist</h4>
+                <span class="text-xs font-bold text-teal">${pct}% Ready</span>
+              </div>
+              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mb-4">
+                <div class="h-full bg-teal transition-all" style="width:${pct}%"></div>
+              </div>
+              <div class="space-y-2">
+                ${t.checklist.map(c => `
+                  <label class="flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 cursor-pointer text-xs">
+                    <input type="checkbox" ${c.done ? 'checked' : ''} onchange="toggleCheck('${c.id}')" class="w-4 h-4 accent-teal rounded" />
+                    <span class="${c.done ? 'line-through text-slate-400' : 'text-slate-700 font-medium'}">${c.text}</span>
+                    <span class="ml-auto text-[10px] text-slate-400">${c.cat}</span>
+                  </label>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 fade-in">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+            <div>
+              <h1 class="text-xl sm:text-2xl font-extrabold text-navy">${t.from} → ${t.destinations.join(', ')}</h1>
+              <p class="text-xs text-slate-500">${t.departDate} to ${t.returnDate} • ${getTravelers()} Traveler(s) • Budget: ${formatINR(t.budget)}</p>
+            </div>
+            <button onclick="saveCurrentTrip()" class="self-start sm:self-auto px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-navy hover:bg-slate-50 shadow-sm flex items-center gap-1.5">
+              <i data-lucide="bookmark" class="w-3.5 h-3.5 text-teal"></i> Save Trip
+            </button>
+          </div>
+          <!-- Workspace Sub-Tabs -->
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-3 mb-5 border-b border-slate-200">
+            ${tabs.map(tab => `
+              <button onclick="setWorkspaceTab('${tab.id}')" class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition ${state.workspaceTab === tab.id ? 'bg-navy text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200 hover:border-teal'}">
+                <i data-lucide="${tab.icon}" class="w-3.5 h-3.5"></i>${tab.label}
+              </button>
+            `).join('')}
+          </div>
+          ${content}
+        </div>
+      `;
+    }
+
+    function renderAssistant() {
+      return `
+        <div class="max-w-3xl mx-auto px-4 sm:px-6 py-6 fade-in">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col h-[70vh] min-h-[460px]">
+            <div class="bg-navy text-white px-5 py-4 flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-teal flex items-center justify-center"><i data-lucide="sparkles" class="w-4 h-4"></i></div>
+                <div>
+                  <h2 class="font-bold text-sm">TripPilot AI Assistant</h2>
+                  <p class="text-[11px] text-slate-300">Context: ${state.activeTrip.from} → ${state.activeTrip.destinations.join(', ')}</p>
+                </div>
+              </div>
+              <span class="text-[10px] bg-white/10 px-2 py-0.5 rounded-full">No hallucinated PNRs</span>
+            </div>
+            <div class="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50" id="chat-messages">
+              ${state.chat.map(m => `
+                <div class="flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}">
+                  <div class="max-w-[85%] rounded-2xl px-4 py-2.5 text-sm shadow-sm ${m.role === 'user' ? 'bg-navy text-white' : 'bg-white border border-slate-200 text-slate-800'}">
+                    <div>${m.text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')}</div>
+                    ${m.action ? `<button onclick="runChatAction('${m.action.type}')" class="mt-2.5 px-3 py-1.5 bg-teal hover:bg-teal-dark text-white text-xs font-semibold rounded-lg transition">${m.action.label}</button>` : ''}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+            <div class="px-4 py-2 bg-white border-t border-slate-100 flex gap-2 overflow-x-auto no-scrollbar">
+              ${['Reduce my budget to ₹5,000', 'Can I cover Ooty in 2 days?', 'Swap paid spots for free ones'].map(q => `
+                <button onclick="sendChat('${q}')" class="shrink-0 text-[11px] font-medium bg-slate-100 hover:bg-teal/10 hover:text-teal text-slate-700 px-3 py-1.5 rounded-full transition">${q}</button>
+              `).join('')}
+            </div>
+            <form onsubmit="handleChatSubmit(event)" class="p-3 bg-white border-t border-slate-200 flex gap-2">
+              <input id="chat-input" type="text" placeholder="Ask about your itinerary, budget, or routes..." class="flex-1 px-3.5 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-teal focus:outline-none" />
+              <button type="submit" class="bg-accent hover:bg-accent-dark text-white px-4 py-2 rounded-xl text-sm font-semibold">Send</button>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMyTrips() {
+      return `
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 fade-in space-y-8">
+          <section>
+            <div class="flex items-center justify-between mb-4">
+              <h1 class="text-2xl font-extrabold text-navy">My Saved Trips</h1>
+              <button onclick="navigate('plan')" class="bg-teal text-white text-xs font-semibold px-3.5 py-2 rounded-lg">+ Plan New</button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${state.savedTrips.map(tr => `
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex items-center justify-between gap-3">
+                  <div>
+                    <h3 class="font-bold text-navy">${tr.title}</h3>
+                    <div class="text-xs text-slate-500 mt-0.5">${tr.dates} • ${tr.travelers} travelers • ${tr.mode}</div>
+                    <div class="text-xs font-semibold text-teal mt-1">Budget: ${formatINR(tr.budget)}</div>
+                  </div>
+                  <div class="flex gap-1.5">
+                    <button onclick="navigate('workspace')" class="px-3 py-1.5 bg-navy text-white text-xs font-semibold rounded-lg">Open</button>
+                    <button onclick="deleteTrip('${tr.id}')" class="p-1.5 text-red-500 hover:bg-red-50 rounded-lg" title="Delete"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </section>
+
+          <section>
+            <h2 class="text-xl font-bold text-navy mb-3">Saved Booking References (PNRs)</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${state.savedBookings.map(b => `
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex items-center justify-between">
+                  <div>
+                    <span class="text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded">${b.dataSource}</span>
+                    <div class="font-bold text-navy text-sm mt-1">${b.provider} — ${b.service}</div>
+                    <div class="text-xs text-slate-500">${b.leg} • Ref: <strong class="text-navy">${b.pnr}</strong></div>
+                  </div>
+                  <div class="font-bold text-navy text-sm">${formatINR(b.amount)}</div>
+                </div>
+              `).join('')}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    function renderAdmin() {
+      return `
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 fade-in">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
+            <div>
+              <h1 class="text-2xl font-extrabold text-navy">TripPilot Admin Overview</h1>
+              <p class="text-xs text-slate-500">Zero access to user payment credentials, passwords, or OTPs.</p>
+            </div>
+            <span class="text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1 rounded-full">System Healthy</span>
+          </div>
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            ${[
+              ['Trips Planned', '1,482', '+12% wk'],
+              ['Booking Redirects', '614', 'RailOne 52%'],
+              ['AI Requests', '4,920', '99.4% ok'],
+              ['Error Rate', '0.18%', 'Low']
+            ].map(([k, v, s]) => `
+              <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                <div class="text-xs text-slate-500">${k}</div>
+                <div class="text-2xl font-extrabold text-navy mt-1">${v}</div>
+                <div class="text-[11px] text-teal font-semibold mt-0.5">${s}</div>
+              </div>
+            `).join('')}
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <h3 class="font-bold text-navy mb-3">Partner Redirect Breakdown</h3>
+            <div class="space-y-3 text-xs">
+              ${[['RailOne', 52, 'bg-teal'], ['RedBus', 24, 'bg-accent'], ['TNSTC / SETC', 16, 'bg-navy'], ['Hotel Partners', 8, 'bg-slate-500']].map(([name, pct, col]) => `
+                <div>
+                  <div class="flex justify-between mb-1"><span class="font-semibold text-slate-700">${name}</span><span>${pct}%</span></div>
+                  <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden"><div class="${col} h-full rounded-full" style="width:${pct}%"></div></div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // INTERACTIONS & ACTIONS
+    // =========================================================================
+    function quickPlanSubmit(e) {
+      e.preventDefault();
+      state.activeTrip.from = document.getElementById('qh-from').value || 'Chennai Egmore (MS)';
+      state.activeTrip.destinations = [document.getElementById('qh-to').value || 'Ooty'];
+      state.activeTrip.departDate = document.getElementById('qh-date').value;
+      state.activeTrip.transportPref = document.getElementById('qh-mode').value;
+      state.activeTrip.budget = Number(document.getElementById('qh-budget').value) || 10000;
+      showToast('Smart trip plan generated!');
+      navigate('workspace', 'overview');
+    }
+
+    function pickDestination(name) {
+      state.activeTrip.destinations = [name];
+      showToast(`Loaded ${name} trip workspace!`);
+      navigate('workspace', 'overview');
+    }
+
+    function toggleInterest(tag) {
+      const idx = state.activeTrip.interests.indexOf(tag);
+      if (idx >= 0) state.activeTrip.interests.splice(idx, 1);
+      else state.activeTrip.interests.push(tag);
+      render();
+    }
+
+    function submitPlanForm(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      state.activeTrip.from = fd.get('from');
+      state.activeTrip.destinations = String(fd.get('destinations')).split(',').map(s => s.trim()).filter(Boolean);
+      state.activeTrip.departDate = fd.get('departDate');
+      state.activeTrip.returnDate = fd.get('returnDate');
+      state.activeTrip.adults = Number(fd.get('adults')) || 1;
+      state.activeTrip.children = Number(fd.get('children')) || 0;
+      state.activeTrip.transportPref = fd.get('transportPref');
+      state.activeTrip.budget = Number(fd.get('budget')) || 10000;
+      state.activeTrip.hotelTier = fd.get('hotelTier');
+      state.activeTrip.railClass = fd.get('railClass');
+      state.activeTrip.busPref = fd.get('busPref');
+      showToast('Trip plan updated with your preferences!');
+      navigate('workspace', 'overview');
+    }
+
+    function toggleAttraction(id) {
+      const a = state.activeTrip.attractions.find(x => x.id === id);
+      if (a) { a.added = !a.added; showToast(a.added ? `Added ${a.name}` : `Removed ${a.name}`); render(); }
+    }
+
+    function applyPreset(preset) {
+      state.activeTrip.preset = preset;
+      if (preset === 'cheaper') state.activeTrip.budgetPlan = 'Budget';
+      showToast(`Itinerary regenerated: ${preset === 'cheaper' ? 'Cheaper' : 'Balanced'} preset`);
+      render();
+    }
+
+    function selectLeg(leg, type, id, label, cost, provider) {
+      if (leg === 'onward') state.activeTrip.onwardPick = { type, id, label, cost, provider };
+      else state.activeTrip.returnPick = { type, id, label, cost, provider };
+      showToast(`Selected ${leg}: ${label}`);
+      render();
+    }
+
+    function selectHotel(id) {
+      state.activeTrip.hotelId = id;
+      showToast('Updated selected accommodation!');
+      render();
+    }
+
+    function setBudgetPlan(plan) {
+      state.activeTrip.budgetPlan = plan;
+      render();
+    }
+
+    function toggleCheck(id) {
+      const c = state.activeTrip.checklist.find(x => x.id === id);
+      if (c) { c.done = !c.done; render(); }
+    }
+
+    function saveCurrentTrip() {
+      const t = state.activeTrip;
+      state.savedTrips.unshift({
+        id: 'trip-' + Date.now(),
+        title: `${t.from.split(' ')[0]} → ${t.destinations.join(', ')}`,
+        dates: `${t.departDate} – ${t.returnDate}`,
+        travelers: getTravelers(),
+        budget: t.budget,
+        mode: t.transportPref
+      });
+      showToast('Trip saved to My Trips!');
+    }
+
+    function deleteTrip(id) {
+      state.savedTrips = state.savedTrips.filter(t => t.id !== id);
+      showToast('Saved trip removed');
+      render();
+    }
+
+    function openPnrModal(provider, service, amount) {
+      document.getElementById('pnr-provider').value = provider;
+      document.getElementById('pnr-service').value = service;
+      document.getElementById('pnr-amount').value = amount * getTravelers();
+      document.getElementById('pnr-code').value = '';
+      document.getElementById('pnr-modal').classList.remove('hidden');
+    }
+
+    function closePnrModal() {
+      document.getElementById('pnr-modal').classList.add('hidden');
+    }
+
+    function submitPnr(e) {
+      e.preventDefault();
+      state.savedBookings.unshift({
+        id: 'b-' + Date.now(),
+        provider: document.getElementById('pnr-provider').value,
+        service: document.getElementById('pnr-service').value,
+        leg: document.getElementById('pnr-leg').value,
+        pnr: document.getElementById('pnr-code').value.trim(),
+        amount: Number(document.getElementById('pnr-amount').value) || 0,
+        dataSource: 'user_entered'
+      });
+      closePnrModal();
+      showToast('Booking reference saved to My Trips!');
+    }
+
+    function handleChatSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('chat-input');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      sendChat(text);
+    }
+
+    function sendChat(text) {
+      state.chat.push({ role: 'user', text });
+      const low = text.toLowerCase();
+      if (low.includes('budget') || low.includes('5,000') || low.includes('cheap')) {
+        state.chat.push({
+          role: 'ai',
+          text: 'I can switch your trip to the **Budget Plan**, pick the **Cheaper** itinerary preset (using public buses & free viewpoints), and swap in **Zostel Ooty**.',
+          action: { type: 'apply_budget_cut', label: 'Apply Budget Cut Now' }
+        });
+      } else if (low.includes('free') || low.includes('swap')) {
+        state.chat.push({
+          role: 'ai',
+          text: 'Great idea! **Elk Hill Murugan Temple**, **Pykara Falls**, and **Ooty Lake Walkway** have zero entry fees. Click below to prioritize free spots.',
+          action: { type: 'apply_free_spots', label: 'Swap Paid Spots for Free' }
+        });
+      } else {
+        state.chat.push({
+          role: 'ai',
+          text: `Yes! A focused **2-day pace** in **${state.activeTrip.destinations[0]}** comfortably covers Botanical Garden, Doddabetta Peak, Tea Museum, and local food without backtracking. Check the **Itinerary** tab for exact times.`
+        });
+      }
+      render();
+      const box = document.getElementById('chat-messages');
+      if (box) box.scrollTop = box.scrollHeight;
+    }
+
+    function runChatAction(type) {
+      if (type === 'apply_budget_cut') {
+        state.activeTrip.budgetPlan = 'Budget';
+        state.activeTrip.preset = 'cheaper';
+        state.activeTrip.hotelId = 'h1';
+        showToast('Budget Cut applied! Check the Budget tab.');
+      } else if (type === 'apply_free_spots') {
+        state.activeTrip.attractions.forEach(a => { a.added = a.fee === 0; });
+        showToast('Updated attractions to free spots!');
+      }
+      navigate('workspace', type === 'apply_budget_cut' ? 'budget' : 'attractions');
+    }
+
+    function initBudgetChart() {
+      const canvas = document.getElementById('budget-chart');
+      if (!canvas) return;
+      if (state.budgetChart) state.budgetChart.destroy();
+      const b = computeBudget();
+      state.budgetChart = new Chart(canvas, {
+        type: 'doughnut',
+        data: {
+          labels: ['Transport', 'Hotel', 'Local', 'Entry Fees', 'Food', 'Shopping', 'Contingency'],
+          datasets: [{
+            data: [b.transport, b.accommodation, b.localTransport, b.entryFees, b.food, b.shopping, b.contingency],
+            backgroundColor: ['#0B1F3A', '#0D9488', '#14B8A6', '#F97316', '#FB923C', '#64748B', '#CBD5E1']
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } } }
+      });
+    }
+
+    function render() {
+      // Update nav active states
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === state.route;
+        btn.className = `nav-btn px-3 py-2 rounded-lg text-sm font-medium transition ${active ? 'bg-white/15 text-white' : 'text-slate-300 hover:text-white hover:bg-white/5'}`;
+      });
+      document.querySelectorAll('.mnav-btn').forEach(btn => {
+        const active = btn.dataset.mnav === state.route;
+        btn.className = `mnav-btn flex flex-col items-center p-1.5 rounded-lg text-[10px] font-medium ${active ? 'text-teal font-bold' : 'text-slate-500'}`;
+      });
+
+      const root = document.getElementById('app-root');
+      switch (state.route) {
+        case 'plan': root.innerHTML = renderPlan(); break;
+        case 'workspace': root.innerHTML = renderWorkspace(); break;
+        case 'assistant': root.innerHTML = renderAssistant(); break;
+        case 'my-trips': root.innerHTML = renderMyTrips(); break;
+        case 'admin': root.innerHTML = renderAdmin(); break;
+        default: root.innerHTML = renderHome();
+      }
+      lucide.createIcons();
+      if (state.route === 'workspace' && state.workspaceTab === 'budget') initBudgetChart();
+    }
+
+    window.onload = function () {
+      render();
+    };
+  </script>
+</body>
+</html>
